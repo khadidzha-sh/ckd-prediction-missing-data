@@ -62,6 +62,35 @@ def create_preprocessing_pipeline(X):
     
     return preprocessor
 
+# A
+# This function simulates additional missing data
+# X - feature DataFrame
+# fraction_missing - takes decimal values for percent missing (e.g. 0.1 for 10% missing, 0.2 for 20%, etc)
+# features - can select specific features to remove from, default is 'features = None' where all features can have values removed
+# random_state - allows seeding for reproducing experiments  
+def simulate_missing(X, fraction_missing, features=None, random_state=None):
+    rng = np.random.default_rng(random_state)
+    X_out = X.copy() # copies so original X isn't modified
+    cols = list(X.columns) if features is None else list(features)
+
+    # create True/False grid - True meaning cell has a value (eligible for removal) 
+    has_value = X_out[cols].notna().to_numpy()
+    flat_idx = np.flatnonzero(has_value)
+
+    # choose which values to remove
+    n_remove = int(round(fraction_missing * flat_idx.size))
+    chosen = rng.choice(flat_idx, size=n_remove, replace=False)
+
+    # convert flat_idx back to row, col
+    row_pos, col_pos = np.unravel_index(chosen, has_value.shape)
+
+    # remove values
+    for r, c in zip(row_pos, col_pos):
+        X_out.iat[r, X_out.columns.get_loc(cols[c])] = np.nan
+
+    return X_out
+
+# K
 if __name__ == "__main__":
     X, y = load_and_clean_data()
 
