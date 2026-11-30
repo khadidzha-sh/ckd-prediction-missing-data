@@ -5,9 +5,10 @@ import numpy as np
 import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.neighbors import KNeighborsClassifier
-from sklearn.model_selection import StratifiedKFold, cross_validate
+from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
 from data_preprocessing import load_and_clean_data, create_preprocessing_pipeline, simulate_missing
 from pathlib import Path
+from sklearn.metrics import confusion_matrix, classification_report
 
 def create_knn_pipeline(X, n_neighbors=5):
     knn_pipeline = Pipeline([
@@ -33,6 +34,27 @@ def evaluate_knn(X, y, n_neighbors=5, print_results=True):
 
     return results
 
+def analyze_knn(X, y, n_neighbors=5):
+    # 1. mean +/- std of each metric across the 5 folds
+    results = evaluate_knn(X, y, n_neighbors=n_neighbors, print_results=False)
+    summary = pd.DataFrame({
+        "mean": {m: np.mean(v) for m, v in results.items()},
+        "std":  {m: np.std(v)  for m, v in results.items()},
+    })
+    print(f"KNN (k={n_neighbors}) metric summary:")
+    print(summary.round(4))
+
+    # 2. out-of-fold predictions for every sample, so each prediction
+    #    comes from a model that never saw that sample
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
+    y_pred = cross_val_predict(create_knn_pipeline(X, n_neighbors), X, y, cv=cv)
+
+    print("\nConfusion matrix (rows = true, cols = predicted):")
+    print(confusion_matrix(y, y_pred))
+
+    print("\nPer-class report:")
+    print(classification_report(y, y_pred, digits=4))
+
 # missing data experiment
 # default seed = 0
 def run_missing_data_experiment(X, y, fractions=(0, 0.1, 0.2, 0.3), seed=0, n_neighbors=5):
@@ -55,6 +77,7 @@ if __name__ == "__main__":
 
     # baseline k-fold
     evaluate_knn(X, y)
+    analyze_knn(X, y)
 
     # missing data experiment
     results = run_missing_data_experiment(X, y)
