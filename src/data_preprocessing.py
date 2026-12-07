@@ -8,6 +8,9 @@ from sklearn.impute import SimpleImputer
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from pathlib import Path
 
+from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.naive_bayes import GaussianNB
+
 NUMERIC_COLS = ["age", "bp", "bgr", "bu", "sc", "sod", "pot", "hemo", "pcv", "wbcc", "rbcc"]
 
 def load_and_clean_data():
@@ -89,6 +92,85 @@ def simulate_missing(X, fraction_missing, features=None, random_state=None):
         X_out.iat[r, X_out.columns.get_loc(cols[c])] = np.nan
 
     return X_out
+
+
+# K
+class NaiveBayesImputer(BaseEstimator, TransformerMixin):
+    def __init__(self, numeric_cols):
+        self.numeric_cols = numeric_cols
+
+    def fit(self, X, y=None):
+        self.columns_ = X.columns.tolist()
+        self.models_ = {}
+        self.fallbacks_ = {}
+
+        categorical_cols = [
+            c for c in self.columns_
+            if c not in self.numeric_cols]
+
+        for target in categorical_cols:
+            known = X[target].notna()
+
+            if not known.any():
+                continue
+
+            # fallback 
+            self.fallbacks_[target] = X.loc[known, target].mode().iloc[0]
+
+            labels = X.loc[known, target]
+
+            if labels.nunique() < 2:
+                continue
+
+            # do not use the feature we are predicting
+            predictors = X.drop(columns=[target])
+
+            numeric = [
+                c for c in predictors.columns
+                if c in self.numeric_cols]
+            categorical = [
+                c for c in predictors.columns
+                if c not in self.numeric_cols]
+
+            # predictors for Naive Bayes
+            prep = ColumnTransformer([
+                ("num", Pipeline([
+                    ("imputer", SimpleImputer(strategy="median")),
+                    ("scaler", StandardScaler())]), numeric),
+
+                ("cat", Pipeline([
+                    ("imputer", SimpleImputer(
+                        strategy="most_frequent")),
+                    ("encoder", OneHotEncoder(
+                        handle_unknown="ignore",
+                        sparse_output=False))]), categorical)])
+
+            nb_model = Pipeline([("preprocessor", prep), ("classifier", GaussianNB())])
+
+            nb_model.fit(predictors.loc[known], labels)
+            self.models_[target] = nb_model
+
+        return self
+
+    def transform(self, X):
+        X_out = X.copy()
+
+        for target, fallback in self.fallbacks_.items():
+            missing = X_out[target].isna()
+
+            if not missing.any():
+                continue
+
+            if target in self.models_:
+                predictors = X_out.loc[missing].drop(columns=[target])
+
+                predictions = self.models_[target].predict(predictors)
+                X_out.loc[missing, target] = predictions
+
+            else:
+                X_out.loc[missing, target] = fallback
+
+        return X_out
 
 # K
 if __name__ == "__main__":
