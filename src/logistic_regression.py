@@ -6,16 +6,22 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedKFold, cross_validate
-from data_preprocessing import load_and_clean_data, create_preprocessing_pipeline, simulate_missing
+from data_preprocessing import load_and_clean_data, create_preprocessing_pipeline, simulate_missing, NaiveBayesImputer, NUMERIC_COLS
 from pathlib import Path
 
-def create_logreg_pipeline(X):
-    logreg_pipeline = Pipeline([
-        ("preprocessor", create_preprocessing_pipeline(X)),
-        ("classifier", LogisticRegression(max_iter=1000, random_state=42))
-    ])
+def create_logreg_pipeline(X, imputation_method="simple"):
+    steps = []
 
-    return logreg_pipeline
+    if imputation_method == "naive_bayes":
+        steps.append(("nb_imputer", NaiveBayesImputer(numeric_cols=NUMERIC_COLS)))
+    elif imputation_method != "simple":
+        raise ValueError("Unknown imputation method")
+
+    steps.extend([
+        ("preprocessor", create_preprocessing_pipeline(X)),
+        ("classifier", LogisticRegression(max_iter=1000, random_state=42))])
+
+    return Pipeline(steps)
 
 def evaluate_logreg(X, y, print_results=True):
     logreg_pipeline = create_logreg_pipeline(X)
