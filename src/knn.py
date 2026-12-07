@@ -14,20 +14,13 @@ def create_knn_pipeline(X, n_neighbors=5, imputation_method="simple"):
     steps = []
 
     if imputation_method == "naive_bayes":
-        steps.append((
-            "nb_imputer",
-            NaiveBayesImputer(numeric_cols=NUMERIC_COLS)
-        ))
+        steps.append(("nb_imputer", NaiveBayesImputer(numeric_cols=NUMERIC_COLS)))
     elif imputation_method != "simple":
         raise ValueError("Unknown imputation method")
 
     steps.extend([
         ("preprocessor", create_preprocessing_pipeline(X)),
-        ("classifier", KNeighborsClassifier(
-            n_neighbors=n_neighbors,
-            weights="distance"
-        ))
-    ])
+        ("classifier", KNeighborsClassifier(n_neighbors=n_neighbors, weights="distance"))])
 
     return Pipeline(steps)
 

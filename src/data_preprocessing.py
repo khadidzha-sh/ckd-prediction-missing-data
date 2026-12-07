@@ -5,7 +5,7 @@ import numpy as np
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
-from sklearn.preprocessing import StandardScaler, OneHotEncoder
+from sklearn.preprocessing import StandardScaler, OneHotEncoder, LabelEncoder
 from pathlib import Path
 
 from sklearn.base import BaseEstimator, TransformerMixin
@@ -103,6 +103,7 @@ class NaiveBayesImputer(BaseEstimator, TransformerMixin):
         self.columns_ = X.columns.tolist()
         self.models_ = {}
         self.fallbacks_ = {}
+        self.encoders_ = {}
 
         categorical_cols = [
             c for c in self.columns_
@@ -121,6 +122,11 @@ class NaiveBayesImputer(BaseEstimator, TransformerMixin):
 
             if labels.nunique() < 2:
                 continue
+
+            # convert feature values into discrete classes
+            encoder = LabelEncoder()
+            encoded_labels = encoder.fit_transform(labels)
+            self.encoders_[target] = encoder
 
             # do not use the feature we are predicting
             predictors = X.drop(columns=[target])
@@ -147,13 +153,17 @@ class NaiveBayesImputer(BaseEstimator, TransformerMixin):
 
             nb_model = Pipeline([("preprocessor", prep), ("classifier", GaussianNB())])
 
-            nb_model.fit(predictors.loc[known], labels)
+            nb_model.fit(predictors.loc[known], encoded_labels)
             self.models_[target] = nb_model
 
         return self
 
     def transform(self, X):
         X_out = X.copy()
+        # ensure categorical columns can hold string predictions
+        for col in self.columns_:
+            if col not in self.numeric_cols:
+                X_out[col] = X_out[col].astype(object)
 
         for target, fallback in self.fallbacks_.items():
             missing = X_out[target].isna()
@@ -164,7 +174,9 @@ class NaiveBayesImputer(BaseEstimator, TransformerMixin):
             if target in self.models_:
                 predictors = X_out.loc[missing].drop(columns=[target])
 
-                predictions = self.models_[target].predict(predictors)
+                encoded_predictions = self.models_[target].predict(predictors)
+                # convert the predicted classes back to original values
+                predictions = self.encoders_[target].inverse_transform(encoded_predictions)
                 X_out.loc[missing, target] = predictions
 
             else:

@@ -13,9 +13,7 @@ def create_lda_pipeline(X, imputation_method="simple"):
     steps = []
 
     if imputation_method == "naive_bayes":
-        steps.append((
-            "nb_imputer",
-            NaiveBayesImputer(numeric_cols=NUMERIC_COLS)))
+        steps.append(("nb_imputer", NaiveBayesImputer(numeric_cols=NUMERIC_COLS)))
     elif imputation_method != "simple":
         raise ValueError("Unknown imputation method")
 

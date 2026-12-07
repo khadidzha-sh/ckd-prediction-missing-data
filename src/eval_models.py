@@ -82,36 +82,52 @@ def eval_specific(X, y, models):
                     "accuracy_drop": baseline_accuracy - accuracy,
                     "baseline_recall": baseline_recall,
                     "recall": recall,
+                    **metrics,
                     "recall_drop": baseline_recall - recall})
                 
     results_df = pd.DataFrame(results)
     return results_df
-    
+
+# comparing our original imputation with Naive Bayes imputation for each model
+def compare_imputation_methods(X, y):
+    models = {
+        "KNN + Simple": create_knn_pipeline(
+            X, imputation_method="simple"),
+        "KNN + Naive Bayes": create_knn_pipeline(
+            X, imputation_method="naive_bayes"),
+        "LogReg + Simple": create_logreg_pipeline(
+            X, imputation_method="simple"),
+        "LogReg + Naive Bayes": create_logreg_pipeline(
+            X, imputation_method="naive_bayes"),
+        "LDA + Simple": create_lda_pipeline(
+            X, imputation_method="simple"),
+        "LDA + Naive Bayes": create_lda_pipeline(
+            X, imputation_method="naive_bayes")
+    }
+
+    random_results = eval_random(X, y, models)
+    specific_results = eval_specific(X, y, models)
+
+    return random_results, specific_results
 
 if __name__ == "__main__":
     X, y = load_and_clean_data()
-    models = {"Logistic Regression": create_logreg_pipeline(X), "LDA": create_lda_pipeline(X), "KNN": create_knn_pipeline(X)}
+    random_results, specific_results = compare_imputation_methods(X, y)
 
-    # experiment with random feature removel
-    random_results = eval_random(X, y, models)
-    print(random_results.groupby(["model", "missing fraction"])[["accuracy", "precision", "recall", "f1"]].mean().round(4))
+    random_summary = random_results.groupby(["model", "missing fraction"])[["accuracy", "precision", "recall", "f1"]].mean()
 
-    # experiment with specific feature removal
-    specific_results = eval_specific(X, y, models)
-    #print(specific_results.groupby(["model", "missing feature"])[["accuracy", "precision", "recall", "f1"]].mean().round(4))
-    summary = specific_results.groupby(["model", "missing feature"])[["accuracy_drop", "recall_drop"]].mean().round(4)
+    print("\nRandom Missingness Comparison:")
+    print(random_summary.round(4).to_string())
 
-    for model_name in summary.index.get_level_values("model").unique():
-        print(f"\n{model_name}:")
+    specific_summary = specific_results.groupby(["model", "missing feature"])[["accuracy", "precision", "recall", "f1","accuracy_drop", "recall_drop"]].mean()
 
-        model_results = summary.loc[model_name]
+    for  model_name in specific_summary.index.get_level_values("model").unique():
+        print(f"\n--- {model_name} ---")
+
+        model_results = specific_summary.loc[model_name]
 
         print(
-            model_results.sort_values(
-                "accuracy_drop",
-                ascending=False
-            ).head(10)
-        )
+            model_results.sort_values("accuracy_drop", ascending=False).round(4).to_string())
 
         
 
