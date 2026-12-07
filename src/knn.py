@@ -6,17 +6,30 @@ import pandas as pd
 from sklearn.pipeline import Pipeline
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.model_selection import StratifiedKFold, cross_validate, cross_val_predict
-from data_preprocessing import load_and_clean_data, create_preprocessing_pipeline, simulate_missing
+from data_preprocessing import load_and_clean_data, create_preprocessing_pipeline, simulate_missing, NaiveBayesImputer, NUMERIC_COLS
 from pathlib import Path
 from sklearn.metrics import confusion_matrix, classification_report
 
-def create_knn_pipeline(X, n_neighbors=5):
-    knn_pipeline = Pipeline([
+def create_knn_pipeline(X, n_neighbors=5, imputation_method="simple"):
+    steps = []
+
+    if imputation_method == "naive_bayes":
+        steps.append((
+            "nb_imputer",
+            NaiveBayesImputer(numeric_cols=NUMERIC_COLS)
+        ))
+    elif imputation_method != "simple":
+        raise ValueError("Unknown imputation method")
+
+    steps.extend([
         ("preprocessor", create_preprocessing_pipeline(X)),
-        ("classifier", KNeighborsClassifier(n_neighbors=n_neighbors, weights="distance"))
+        ("classifier", KNeighborsClassifier(
+            n_neighbors=n_neighbors,
+            weights="distance"
+        ))
     ])
 
-    return knn_pipeline
+    return Pipeline(steps)
 
 def evaluate_knn(X, y, n_neighbors=5, print_results=True):
     knn_pipeline = create_knn_pipeline(X, n_neighbors)
