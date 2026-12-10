@@ -15,6 +15,6 @@ File Descriptions:\
 &emsp;processed/ — Contains the cleaned dataset used for model training and evaluation.\
 &emsp;results/ — Stores experimental results and model evaluation outputs.\
 \
-project.html - The HTML version of our Jupyter Notebook. GitHub converts it into HTML tags instead of the notebook layout, so please see project.ipynb or project.pdf for the notebook results.
-project.ipynb - Jupyter Notebook for our project.
-project.pdf - The PDF version of our project to see the output cells.
+project.html - The HTML version of our Jupyter Notebook. GitHub converts it into HTML tags instead of the notebook layout, so please see project.ipynb or project.pdf for the notebook results.\
+project.ipynb - Jupyter Notebook for our project.\
+project.pdf - The PDF version of our project to see the output cells.\
