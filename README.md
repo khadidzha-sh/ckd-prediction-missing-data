@@ -1,5 +1,5 @@
 # ckd-prediction-missing-data
-This project aims to research whether a machine learning model can still makes a reliable prediction when patient information is missing for chronic kidney disease\
+This project aims to research whether a machine learning model can still makes a reliable prediction when patient information is missing for chronic kidney disease.\
 \
 File Descriptions:\
 **src**/\
@@ -11,6 +11,10 @@ File Descriptions:\
 &emsp;logistic_regression.py - Implements the Logistic Regression and evaluates its performance.\
 \
 **data**/\
-&ensp;raw/Chronic_Kidney_Disease/ - Contains the original CKD dataset files from the UCI Machine Learning Repository.\
-&ensp;processed/ — Contains the cleaned dataset used for model training and evaluation.\
-&ensp;results/ — Stores experimental results and model evaluation outputs.\
+&emsp;raw/Chronic_Kidney_Disease/ - Contains the original CKD dataset files from the UCI Machine Learning Repository.\
+&emsp;processed/ — Contains the cleaned dataset used for model training and evaluation.\
+&emsp;results/ — Stores experimental results and model evaluation outputs.\
+\
+project.html - The HTML version of our Jupyter Notebook. GitHub converts it into HTML tags instead of the notebook layout, so please see project.ipynb or project.pdf for the notebook results.
+project.ipynb - Jupyter Notebook for our project.
+project.pdf - The PDF version of our project to see the output cells.
